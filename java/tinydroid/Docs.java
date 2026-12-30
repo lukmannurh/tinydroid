@@ -23,17 +23,22 @@ public final class Docs extends DocumentsProvider {
 
     @Override public Cursor queryRoots(String[] p) {
         MatrixCursor c = new MatrixCursor(p != null ? p : ROOTS);
-        c.newRow().add(Root.COLUMN_ROOT_ID, "primary").add(Root.COLUMN_FLAGS, Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_SEARCH | Root.FLAG_SUPPORTS_IS_CHILD).add(Root.COLUMN_ICON, android.R.drawable.ic_menu_save).add(Root.COLUMN_TITLE, tr("Storage")).add(Root.COLUMN_DOCUMENT_ID, "primary:")
-            .add(Root.COLUMN_AVAILABLE_BYTES, Store.ROOT.getUsableSpace()).add(Root.COLUMN_CAPACITY_BYTES, Store.ROOT.getTotalSpace());
+        MatrixCursor.RowBuilder r = c.newRow();
+        put(c, r, Root.COLUMN_ROOT_ID, "primary"); put(c, r, Root.COLUMN_FLAGS, Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_SEARCH | Root.FLAG_SUPPORTS_IS_CHILD); put(c, r, Root.COLUMN_ICON, android.R.drawable.ic_menu_save); put(c, r, Root.COLUMN_TITLE, tr("Storage")); put(c, r, Root.COLUMN_DOCUMENT_ID, "primary:");
+        put(c, r, Root.COLUMN_AVAILABLE_BYTES, Store.ROOT.getUsableSpace()); put(c, r, Root.COLUMN_CAPACITY_BYTES, Store.ROOT.getTotalSpace());
         return c;
     }
+    // A caller may ask for only some columns. Adding a column that was not
+    // asked for makes RowBuilder throw, so only fill the asked-for ones.
+    private static void put(MatrixCursor c, MatrixCursor.RowBuilder r, String col, Object v) { if (c.getColumnIndex(col) >= 0) r.add(col, v); }
     private static void row(MatrixCursor c, String id, File f, StructStat s) {
         boolean dir = android.system.OsConstants.S_ISDIR(s.st_mode), top = f.equals(Store.ROOT);
         String m = dir ? Document.MIME_TYPE_DIR : Store.mime(f.getName());
         int g = dir ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE;
         if (!top) g |= Document.FLAG_SUPPORTS_DELETE | Document.FLAG_SUPPORTS_RENAME | Document.FLAG_SUPPORTS_MOVE | Document.FLAG_SUPPORTS_COPY | Document.FLAG_SUPPORTS_REMOVE;
         if (m.startsWith("image/")) g |= Document.FLAG_SUPPORTS_THUMBNAIL;
-        c.newRow().add(Document.COLUMN_DOCUMENT_ID, id).add(Document.COLUMN_MIME_TYPE, m).add(Document.COLUMN_DISPLAY_NAME, top ? tr("Storage") : f.getName()).add(Document.COLUMN_LAST_MODIFIED, s.st_mtim.tv_sec * 1000 + s.st_mtim.tv_nsec / 1000000).add(Document.COLUMN_FLAGS, g).add(Document.COLUMN_SIZE, dir ? null : s.st_size);
+        MatrixCursor.RowBuilder r = c.newRow();
+        put(c, r, Document.COLUMN_DOCUMENT_ID, id); put(c, r, Document.COLUMN_MIME_TYPE, m); put(c, r, Document.COLUMN_DISPLAY_NAME, top ? tr("Storage") : f.getName()); put(c, r, Document.COLUMN_LAST_MODIFIED, s.st_mtim.tv_sec * 1000 + s.st_mtim.tv_nsec / 1000000); put(c, r, Document.COLUMN_FLAGS, g); put(c, r, Document.COLUMN_SIZE, dir ? null : s.st_size);
     }
     @Override public Cursor queryDocument(String id, String[] p) throws FileNotFoundException {
         File f = Store.file(id);
