@@ -134,7 +134,7 @@ public final class People extends Table {
     }
     private static MatrixCursor rows(String[] p, String[] cols, Object... v) {
         MatrixCursor c = new MatrixCursor(p == null ? cols : p);
-        for (int i = 0; i < v.length; i += cols.length) { MatrixCursor.RowBuilder r = c.newRow(); for (int k = 0; k < cols.length; k++) r.add(cols[k], v[i + k]); }
+        for (int i = 0; i < v.length; i += cols.length) { MatrixCursor.RowBuilder r = c.newRow(); for (int k = 0; k < cols.length; k++) if (c.getColumnIndex(cols[k]) >= 0) r.add(cols[k], v[i + k]); }
         return c;
     }
     @Override public Cursor query(Uri u, String[] p, String sel, String[] args, String sort) {
